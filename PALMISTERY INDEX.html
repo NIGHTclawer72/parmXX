@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PALMISTERY | AI & Mystic Palm Line Reader</title>
+    <style>
+        :root {
+            --bg-dark: #0d091a;
+            --card-bg: #18122b;
+            --accent-gold: #ffd700;
+            --accent-purple: #9d4edd;
+            --text-light: #f3e8ff;
+            --text-muted: #b8a9c9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #241642 0%, var(--bg-dark) 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            letter-spacing: 6px;
+            color: var(--accent-gold);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .container {
+            background: var(--card-bg);
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 850px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--accent-purple);
+            border-radius: 12px;
+            padding: 2.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(157, 78, 221, 0.05);
+        }
+
+        .upload-area:hover {
+            background: rgba(157, 78, 221, 0.15);
+            border-color: var(--accent-gold);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--accent-purple), #6a0dad);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(157, 78, 221, 0.5);
+        }
+
+        /* Scanner Canvas & Animation */
+        .scanner-wrapper {
+            display: none;
+            position: relative;
+            margin: 2rem auto;
+            max-width: 400px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid var(--accent-gold);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .scan-beam {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--accent-gold);
+            box-shadow: 0 0 15px 4px var(--accent-gold);
+            animation: scan 2s infinite linear;
+            display: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        .status-text {
+            text-align: center;
+            color: var(--accent-gold);
+            font-weight: bold;
+            margin-top: 1rem;
+            display: none;
+            letter-spacing: 1px;
+        }
+
+        /* Results Section */
+        .results {
+            display: none;
+            margin-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 2rem;
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results h2 {
+            text-align: center;
+            color: var(--accent-gold);
+            margin-bottom: 1.5rem;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .reading-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .line-card {
+            background: rgba(255, 255, 255, 0.04);
+            border-left: 4px solid var(--accent-purple);
+            padding: 1.2rem;
+            border-radius: 8px;
+        }
+
+        .line-card h3 {
+            margin-bottom: 0.5rem;
+            font-size: 1.15rem;
+        }
+
+        .line-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .disclaimer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2rem;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>PALMISTERY</h1>
+        <p>Unveil Your Destiny Through Ancient Chiromancy & Image Mapping</p>
+    </header>
+
+    <div class="container">
+        <!-- Upload Section -->
+        <label class="upload-area" id="uploadBox">
+            <input type="file" id="palmInput" accept="image/*">
+            <h3>🖐️ Upload a Clear Photo of Your Palm</h3>
+            <p style="color: var(--text-muted); margin-top: 8px;">Click here or drag & drop an image (JPG, PNG)</p>
+            <div class="btn">Select Palm Image</div>
+        </label>
+
+        <!-- Interactive Canvas Scanner -->
+        <div class="scanner-wrapper" id="scannerWrapper">
+            <canvas id="palmCanvas"></canvas>
+            <div class="scan-beam" id="scanBeam"></div>
+        </div>
+
+        <div class="status-text" id="statusText">Scanning palm lines & mounts...</div>
+
+        <!-- Prediction Results -->
+        <div class="results" id="resultsSection">
+            <h2>✨ Your Palmistry Reading ✨</h2>
+            
+            <div class="legend">
+                <span><i class="dot" style="background:#ff4d6d;"></i> Heart Line</span>
+                <span><i class="dot" style="background:#4cc9f0;"></i> Head Line</span>
+                <span><i class="dot" style="background:#80ed99;"></i> Life Line</span>
+                <span><i class="dot" style="background:#ffd700;"></i> Fate Line</span>
+            </div>
+
+            <div class="reading-grid" id="readingGrid"></div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn" onclick="location.reload()">Scan Another Palm</button>
+            </div>
+        </div>
+    </div>
+
+    <p class="disclaimer">For entertainment and self-reflection purposes only.</p>
+
+    <script>
+        const palmInput = document.getElementById('palmInput');
+        const uploadBox = document.getElementById('uploadBox');
+        const scannerWrapper = document.getElementById('scannerWrapper');
+        const canvas = document.getElementById('palmCanvas');
+        const ctx = canvas.getContext('2d');
+        const scanBeam = document.getElementById('scanBeam');
+        const statusText = document.getElementById('statusText');
+        const resultsSection = document.getElementById('resultsSection');
+        const readingGrid = document.getElementById('readingGrid');
+
+        // Palmistry Knowledge Base (Common Techniques)
+        const palmistryDatabase = {
+            heartLine: [
+                {
+                    trait: "Curved Upward Toward Index Finger",
+                    prediction: "You are deeply empathetic, expressive in love, and value emotional honesty. A significant romantic milestone or deepening bond is indicated in your near future."
+                },
+                {
+                    trait: "Long & Straight Across the Palm",
+                    prediction: "You approach relationships with loyalty, stability, and rationality. Your steady nature will attract a trustworthy partner or strengthen existing family ties."
+                },
+                {
+                    trait: "Deep with Subtle Branches",
+                    prediction: "Your heart line reveals high charisma and magnetic energy. Expect new social circles and meaningful emotional connections over the coming months."
+                }
+            ],
+            headLine: [
+                {
+                    trait: "Long & Slightly Sloping",
+                    prediction: "You possess strong intuition balanced with creative problem-solving. A creative project or innovative idea will soon bring recognition."
+                },
+                {
+                    trait: "Deep, Straight & Clear",
+                    prediction: "You have a sharp, analytical, and practical mind. Your focus will help you overcome a complex decision and achieve measurable success."
+                },
+                {
+                    trait: "Separated Slightly from the Life Line",
+                    prediction: "You are independent, adventurous, and quick to act. Bold choices in your personal or professional life will open unexpected doors."
+                }
+            ],
+            lifeLine: [
+                {<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PALMISTERY | AI & Mystic Palm Line Reader</title>
+    <style>
+        :root {
+            --bg-dark: #0d091a;
+            --card-bg: #18122b;
+            --accent-gold: #ffd700;
+            --accent-purple: #9d4edd;
+            --text-light: #f3e8ff;
+            --text-muted: #b8a9c9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #241642 0%, var(--bg-dark) 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            letter-spacing: 6px;
+            color: var(--accent-gold);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .container {
+            background: var(--card-bg);
+            border: 1px solid rgba(157, 78, 221, 0.3);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 850px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--accent-purple);
+            border-radius: 12px;
+            padding: 2.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(157, 78, 221, 0.05);
+        }
+
+        .upload-area:hover {
+            background: rgba(157, 78, 221, 0.15);
+            border-color: var(--accent-gold);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--accent-purple), #6a0dad);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(157, 78, 221, 0.5);
+        }
+
+        /* Scanner Canvas & Animation */
+        .scanner-wrapper {
+            display: none;
+            position: relative;
+            margin: 2rem auto;
+            max-width: 400px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid var(--accent-gold);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .scan-beam {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--accent-gold);
+            box-shadow: 0 0 15px 4px var(--accent-gold);
+            animation: scan 2s infinite linear;
+            display: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        .status-text {
+            text-align: center;
+            color: var(--accent-gold);
+            font-weight: bold;
+            margin-top: 1rem;
+            display: none;
+            letter-spacing: 1px;
+        }
+
+        /* Results Section */
+        .results {
+            display: none;
+            margin-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 2rem;
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results h2 {
+            text-align: center;
+            color: var(--accent-gold);
+            margin-bottom: 1.5rem;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .reading-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .line-card {
+            background: rgba(255, 255, 255, 0.04);
+            border-left: 4px solid var(--accent-purple);
+            padding: 1.2rem;
+            border-radius: 8px;
+        }
+
+        .line-card h3 {
+            margin-bottom: 0.5rem;
+            font-size: 1.15rem;
+        }
+
+        .line-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .disclaimer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2rem;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>PALMISTERY</h1>
+        <p>Unveil Your Destiny Through Ancient Chiromancy & Image Mapping</p>
+    </header>
+
+    <div class="container">
+        <!-- Upload Section -->
+        <label class="upload-area" id="uploadBox">
+            <input type="file" id="palmInput" accept="image/*">
+            <h3>🖐️ Upload a Clear Photo of Your Palm</h3>
+            <p style="color: var(--text-muted); margin-top: 8px;">Click here or drag & drop an image (JPG, PNG)</p>
+            <div class="btn">Select Palm Image</div>
+        </label>
+
+        <!-- Interactive Canvas Scanner -->
+        <div class="scanner-wrapper" id="scannerWrapper">
+            <canvas id="palmCanvas"></canvas>
+            <div class="scan-beam" id="scanBeam"></div>
+        </div>
+
+        <div class="status-text" id="statusText">Scanning palm lines & mounts...</div>
+
+        <!-- Prediction Results -->
+        <div class="results" id="resultsSection">
+            <h2>✨ Your Palmistry Reading ✨</h2>
+            
+            <div class="legend">
+                <span><i class="dot" style="background:#ff4d6d;"></i> Heart Line</span>
+                <span><i class="dot" style="background:#4cc9f0;"></i> Head Line</span>
+                <span><i class="dot" style="background:#80ed99;"></i> Life Line</span>
+                <span><i class="dot" style="background:#ffd700;"></i> Fate Line</span>
+            </div>
+
+            <div class="reading-grid" id="readingGrid"></div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn" onclick="location.reload()">Scan Another Palm</button>
+            </div>
+        </div>
+    </div>
+
+    <p class="disclaimer">For entertainment and self-reflection purposes only.</p>
+
+    <script>
+        const palmInput = document.getElementById('palmInput');
+        const uploadBox = document.getElementById('uploadBox');
+        const scannerWrapper = document.getElementById('scannerWrapper');
+        const canvas = document.getElementById('palmCanvas');
+        const ctx = canvas.getContext('2d');
+        const scanBeam = document.getElementById('scanBeam');
+        const statusText = document.getElementById('statusText');
+        const resultsSection = document.getElementById('resultsSection');
+        const readingGrid = document.getElementById('readingGrid');
+
+        // Palmistry Knowledge Base (Common Techniques)
+        const palmistryDatabase = {
+            heartLine: [
+                {
+                    trait: "Curved Upward Toward Index Finger",
+                    prediction: "You are deeply empathetic, expressive in love, and value emotional honesty. A significant romantic milestone or deepening bond is indicated in your near future."
+                },
+                {
+                    trait: "Long & Straight Across the Palm",
+                    prediction: "You approach relationships with loyalty, stability, and rationality. Your steady nature will attract a trustworthy partner or strengthen existing family ties."
+                },
+                {
+                    trait: "Deep with Subtle Branches",
+                    prediction: "Your heart line reveals high charisma and magnetic energy. Expect new social circles and meaningful emotional connections over the coming months."
+                }
+            ],
+            headLine: [
+                {
+                    trait: "Long & Slightly Sloping",
+                    prediction: "You possess strong intuition balanced with creative problem-solving. A creative project or innovative idea will soon bring recognition."
+                },
+                {
+                    trait: "Deep, Straight & Clear",
+                    prediction: "You have a sharp, analytical, and practical mind. Your focus will help you overcome a complex decision and achieve measurable success."
+                },
+                {
+                    trait: "Separated Slightly from the Life Line",
+                    prediction: "You are independent, adventurous, and quick to act. Bold choices in your personal or professional life will open unexpected doors."
+                }
+            ],
+            lifeLine: [
+                {
